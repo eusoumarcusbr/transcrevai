@@ -176,11 +176,24 @@ BaixaAI). Corrigido:
   `CONTEXTO.md` — o `.gitignore` do próprio repositório já cuida de excluir
   `paths.json`, `run_host.sh`/`.bat`, `__pycache__` e os `._*`.
 
-**Pendente:** essas mudanças estão só na pasta local / no repositório git —
-o Hostinger é publicação manual (ver `LEIA-ME.txt`). Precisa subir de novo
-a pasta (ou pelo menos `baixaai.html`, `baixaai.zip`,
-`baixaai-guia-mac.pdf` e `baixaai-guia-windows.pdf`) pelo Gerenciador de
-Arquivos para o `public_html/transcrevai` valer no site publicado.
+Publicado no Hostinger e conferido no ar em 22/10/2026: a página corrigida,
+o zip novo e os dois PDFs estão respondendo.
+
+## Versão 1.0 (10/11/2026): timecode no texto copiado e exportado
+
+Relato do uso real: o timecode aparecia na tela, mas sumia no "Copiar texto" e
+no "Texto corrido (.txt)", que eram os caminhos mais usados. Agora o
+`toPlainText` do `format.js` monta cada parágrafo como
+`[00:01:05] Locutor 2: texto`, igual ao que a tela mostra. Como o botão
+"Copiar texto" usa a mesma função, a cópia também sai com timecode.
+
+O DOCX e as legendas SRT/VTT já traziam timecode e não mudaram. A opção
+"Texto com timecode" virou "Timecode por frase (.txt)", para não parecer
+repetida da outra: ela continua linha a linha por frase, enquanto o texto
+corrido agrupa em parágrafos.
+
+A partir daqui o projeto é a versão 1.0, marcada no rodapé do `index.html` e
+na tag `v1.0` do repositório. Assets em `?v=11`.
 
 ## Pendências
 

@@ -98,12 +98,15 @@ export function speakerName(names, spk) {
 // Exportações
 // ---------------------------------------------------------------------
 
+// Mesmo formato que aparece na tela: o timecode do parágrafo na frente, depois
+// o falante. Vale também para o botão "Copiar texto", que usa esta função.
 export function toPlainText(doc) {
   const paras = buildParagraphs(doc.segments);
   return paras
     .map((p) => {
       const text = p.segs.map((s) => s.text).join(' ');
-      return doc.diarized ? `${speakerName(doc.names, p.spk)}: ${text}` : text;
+      const quem = doc.diarized ? `${speakerName(doc.names, p.spk)}: ` : '';
+      return `[${tc(p.start)}] ${quem}${text}`;
     })
     .join('\n\n') + '\n';
 }
