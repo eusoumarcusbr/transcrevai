@@ -195,6 +195,22 @@ corrido agrupa em parágrafos.
 A partir daqui o projeto é a versão 1.0, marcada no rodapé do `index.html` e
 na tag `v1.0` do repositório. Assets em `?v=11`.
 
+## Ícone do atalho na tela de início (16/11/2026)
+
+Salvando a página no iPhone ou no Android, o atalho saía com a primeira letra
+do nome em vez de um ícone. Resolvido com `apple-touch-icon.png` (180x180,
+PNG opaco e de cantos retos: transparência o iOS pinta de preto e o
+arredondamento ele faz sozinho) mais um `manifest.json` com `icone-192.png` e
+`icone-512.png` para o Android. O desenho é o mesmo do favicon: fundo
+vermelho #E8341C com as cinco barras brancas. O 512 vai com o conteúdo a 80%
+porque o Android recorta o ícone numa máscara.
+
+Os quatro arquivos são gerados por script com Pillow, não à mão. Se precisar
+refazer, o desenho está descrito acima.
+
+Detalhe do iOS: ele guarda o ícone antigo. Para ver o novo, apagar o atalho da
+tela de início e adicionar de novo.
+
 ## Pendências
 
 Nenhuma aberta no código. Falta publicar a correção acima no Hostinger (ver

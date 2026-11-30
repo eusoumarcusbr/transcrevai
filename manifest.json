@@ -1,0 +1,14 @@
+{
+  "name": "TranscrevAI",
+  "short_name": "TranscrevAI",
+  "description": "Transcrição de vídeos, áudios e links que roda no próprio navegador.",
+  "start_url": "./",
+  "scope": "./",
+  "theme_color": "#E8341C",
+  "background_color": "#0d0e11",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
