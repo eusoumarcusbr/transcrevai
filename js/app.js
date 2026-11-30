@@ -1,7 +1,7 @@
 // app.js: interface do TranscrevAI.
 import {
   buildSegments, buildParagraphs, speakerName, tc, shortTc,
-  toPlainText, toTimecodeText, toSRT, toVTT, toJSON, toDocxFiles, safeFileName,
+  toPlainText, toTimecodeText, toEditText, toSRT, toVTT, toJSON, toDocxFiles, safeFileName,
 } from './format.js';
 import { pingExtension, needsExtension, fetchAudioViaExtension } from './bridge.js';
 import { saveDoc, listDocs, getDoc, deleteDoc } from './store.js';
@@ -245,7 +245,7 @@ function setOverall(frac, text) {
 
 function ensureWorker() {
   if (state.worker) return state.worker;
-  const w = new Worker(new URL('./worker.js?v=11', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./worker.js?v=12', import.meta.url), { type: 'module' });
   w.onmessage = (e) => onWorkerMessage(e.data);
   w.onerror = (e) => {
     console.error(e);
@@ -649,6 +649,7 @@ async function exportAs(kind) {
   const base = safeFileName(doc.title);
   if (kind === 'txt') download(`${base}.txt`, toPlainText(doc), 'text/plain;charset=utf-8');
   if (kind === 'tc') download(`${base}_timecode.txt`, toTimecodeText(doc), 'text/plain;charset=utf-8');
+  if (kind === 'edicao') download(`${base}_edicao.txt`, toEditText(doc), 'text/plain;charset=utf-8');
   if (kind === 'srt') download(`${base}.srt`, toSRT(doc), 'application/x-subrip;charset=utf-8');
   if (kind === 'vtt') download(`${base}.vtt`, toVTT(doc), 'text/vtt;charset=utf-8');
   if (kind === 'json') download(`${base}.json`, toJSON(doc), 'application/json;charset=utf-8');
@@ -718,6 +719,13 @@ function bind() {
   $('#docTitle').addEventListener('input', (e) => { state.doc.title = e.target.value; saveSoon(); });
   $('#btnCopy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(toPlainText(state.doc)); toast('Texto copiado.'); } catch { toast('Não consegui copiar.', { error: true }); }
+  });
+  $('#btnCopyEdit').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(toEditText(state.doc));
+      track('copiar', { formato: 'edicao' });
+      toast('Copiado no formato de edição.');
+    } catch { toast('Não consegui copiar.', { error: true }); }
   });
   const menu = $('#menuExport');
   $('#btnExport').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $('#btnExport').setAttribute('aria-expanded', !menu.hidden); });

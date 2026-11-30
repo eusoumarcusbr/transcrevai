@@ -211,6 +211,32 @@ refazer, o desenho está descrito acima.
 Detalhe do iOS: ele guarda o ícone antigo. Para ver o novo, apagar o atalho da
 tela de início e adicionar de novo.
 
+## Versão 2.0 (30/11/2026): saída para edição de vídeo
+
+Pedido do uso real: levar a transcrição para a ilha de edição. Agora existe um
+terceiro formato, além dos dois que já havia, e os antigos não mudaram.
+
+O formato "para edição" é o mesmo recorte que o Premiere e o DaVinci mostram no
+painel de texto:
+
+```
+00:00:00:00 - 00:00:07:18
+Desconhecido
+depois que o Lula venceu e já tinha recebido alguns produtores rurais aqui.
+```
+
+Entrada e saída com frames, o falante na linha seguinte e a fala embaixo. Os
+blocos são curtos de propósito: `toEditText` junta frases seguidas do mesmo
+falante enquanto o bloco couber em 15 segundos (`maxDur`), para o timecode cair
+de pouco em pouco. Sem separação de falantes, a linha do meio sai como
+"Desconhecido", que é o que esses editores escrevem.
+
+O timecode com frames depende de uma taxa. Está fixo em 30 (`FPS` no
+`format.js`). Se o projeto na ilha for 25 ou 24, é só trocar essa constante.
+
+Na interface: botão "Copiar para edição" ao lado de "Copiar texto", e
+"Para edição de vídeo (.txt)" no menu Exportar. Assets em `?v=12`.
+
 ## Pendências
 
 Nenhuma aberta no código. Falta publicar a correção acima no Hostinger (ver

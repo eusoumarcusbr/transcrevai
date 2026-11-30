@@ -35,7 +35,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="TranscrevAI">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/app.css?v=11">
+  <link rel="stylesheet" href="css/app.css?v=12">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E8341C'/%3E%3Cpath d='M16 34v-4M24 42V22M32 38V26M40 46V18M48 36v-8' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -122,7 +122,7 @@
         </div>
       </section>
 
-      <p class="foot">Na primeira vez o navegador baixa o modelo de IA (fica guardado para as próximas). Funciona melhor no Chrome ou Edge atualizados.<br>Para transcrever links do YouTube, Instagram, TikTok, Facebook e Globo, <a href="baixaai.html">instale o BaixaAI</a>.<br>TranscrevAI 1.0</p>
+      <p class="foot">Na primeira vez o navegador baixa o modelo de IA (fica guardado para as próximas). Funciona melhor no Chrome ou Edge atualizados.<br>Para transcrever links do YouTube, Instagram, TikTok, Facebook e Globo, <a href="baixaai.html">instale o BaixaAI</a>.<br>TranscrevAI 2.0</p>
     </main>
 
     <!-- ============ PROCESSANDO ============ -->
@@ -158,11 +158,13 @@
         </div>
         <div class="rh-actions">
           <button class="btn ghost" id="btnCopy" type="button">Copiar texto</button>
+          <button class="btn ghost" id="btnCopyEdit" type="button" title="Blocos com timecode de entrada e saída, para montar o vídeo">Copiar para edição</button>
           <div class="menu-wrap">
             <button class="btn primary" id="btnExport" type="button" aria-haspopup="true" aria-expanded="false">Exportar ▾</button>
             <div class="menu" id="menuExport" hidden>
               <button data-exp="txt">Texto corrido (.txt)</button>
               <button data-exp="tc">Timecode por frase (.txt)</button>
+              <button data-exp="edicao">Para edição de vídeo (.txt)</button>
               <button data-exp="docx">Word (.docx)</button>
               <button data-exp="srt">Legenda (.srt)</button>
               <button data-exp="vtt">Legenda (.vtt)</button>
@@ -201,6 +203,6 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="js/app.js?v=11"></script>
+  <script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>

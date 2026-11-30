@@ -117,6 +117,50 @@ export function toTimecodeText(doc) {
     .join('\n') + '\n';
 }
 
+// ---------------------------------------------------------------------
+// Formato para edição de vídeo
+// ---------------------------------------------------------------------
+// É o mesmo recorte que o Premiere e o DaVinci cospem no painel de texto:
+// "entrada - saída" com frames, o falante na linha de baixo e a fala embaixo.
+// O timecode com frames precisa de uma taxa: 30 é o padrão do que ele edita.
+// Se um dia o projeto for 25 ou 24, trocar aqui.
+export const FPS = 30;
+
+/** Timecode de editor de vídeo: HH:MM:SS:FF. */
+export function tcFrames(sec, fps = FPS) {
+  const total = Math.max(0, sec || 0);
+  let f = Math.round((total % 1) * fps);
+  let inteiro = Math.floor(total);
+  if (f >= fps) { f -= fps; inteiro += 1; }
+  const h = Math.floor(inteiro / 3600);
+  const m = Math.floor((inteiro % 3600) / 60);
+  const s = inteiro % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(h)}:${pad(m)}:${pad(s)}:${pad(f)}`;
+}
+
+/**
+ * Blocos curtos para quem vai editar o vídeo. Junta frases seguidas do mesmo
+ * falante enquanto o bloco couber em `maxDur` segundos, para o timecode cair
+ * de pouco em pouco em vez de pular parágrafos inteiros.
+ */
+export function toEditText(doc, { fps = FPS, maxDur = 15 } = {}) {
+  const blocos = [];
+  for (const seg of doc.segments) {
+    const atual = blocos[blocos.length - 1];
+    const cabe = atual && atual.spk === seg.spk && (seg.end - atual.start) <= maxDur;
+    if (cabe) { atual.end = seg.end; atual.textos.push(seg.text); }
+    else blocos.push({ start: seg.start, end: seg.end, spk: seg.spk, textos: [seg.text] });
+  }
+  return blocos
+    .map((b) => [
+      `${tcFrames(b.start, fps)} - ${tcFrames(b.end, fps)}`,
+      doc.diarized ? speakerName(doc.names, b.spk) : 'Desconhecido',
+      b.textos.join(' '),
+    ].join('\n'))
+    .join('\n\n') + '\n';
+}
+
 /** Legendas: cues de até 2 linhas × 42 caracteres e 6 s. */
 export function buildCues(doc, { maxChars = 84, maxDur = 6 } = {}) {
   const cues = [];
