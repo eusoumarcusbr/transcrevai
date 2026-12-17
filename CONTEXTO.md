@@ -296,6 +296,32 @@ Se for retomar: testar primeiro, em 15 minutos, se o YouTube deixa a VPS baixar
 um vídeo. Só seguir se passar. E considerar deixar o serviço fechado por senha,
 só para a equipe da SECOM, em vez de público.
 
+**Revisto em 17/12/2026, e adiado de novo.** O Marcus quer transcrever links do
+YouTube e afins sem o BaixaAI, aberto para qualquer pessoa (sem senha). Não há
+jeito só no navegador: a URL do arquivo do YouTube vem cifrada, presa ao IP de
+quem pediu e sem CORS, então alguém precisa baixar. Alternativas comparadas:
+
+- **VPS com yt-dlp** (a recomendada): custo zero, o risco que decide é o
+  bloqueio de IP de datacenter, e o teste de 15 minutos responde isso.
+- **API paga de terceiros**: funciona, mas quebra o "grátis" e o link passa
+  por outra empresa.
+- **Legendas automáticas do YouTube**: também precisam de servidor, sofrem o
+  mesmo bloqueio, sem falantes e com pontuação ruim.
+- **Computador ligado em casa ou no TCE** com yt-dlp atrás de um Cloudflare
+  Tunnel: IP residencial quase não é bloqueado; é a reserva se a VPS for barrada,
+  e o código do serviço é o mesmo.
+
+A objeção de privacidade pesa menos aqui: o vídeo do link já é público, o
+servidor só vê qual link foi pedido, e a transcrição continua no navegador.
+Sendo público, o serviço precisa de travas: só áudio, limite de duração (umas
+3 h), limite de pedidos por IP, arquivo apagado logo após a entrega e yt-dlp se
+atualizando sozinho uma vez por dia. O BaixaAI continua valendo para quem tem; o
+site usaria a VPS só quando a extensão não responder.
+
+Não há acesso SSH à VPS configurado no Mac. Para retomar: configurar o SSH (ou
+rodar os comandos do teste no terminal do painel da Hostinger) e fazer o teste
+antes de escrever qualquer código.
+
 ## Medição (Google Analytics 4)
 
 Propriedade G-58MW9KB4N6, na conta Pessoal do eusoumarcus. A tag entra nas duas
