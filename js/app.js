@@ -40,6 +40,8 @@ const state = {
   doc: null,
   mediaUrl: null,
   run: null,
+  // índices das frases abertas para correção individual de falante
+  perSeg: new Set(),
 };
 
 // ---------------------------------------------------------------------
@@ -245,7 +247,7 @@ function setOverall(frac, text) {
 
 function ensureWorker() {
   if (state.worker) return state.worker;
-  const w = new Worker(new URL('./worker.js?v=12', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./worker.js?v=13', import.meta.url), { type: 'module' });
   w.onmessage = (e) => onWorkerMessage(e.data);
   w.onerror = (e) => {
     console.error(e);
@@ -394,6 +396,9 @@ function onWorkerMessage(m) {
       state.run.duration = m.duration;
       stepVal('decode', shortTc(m.duration));
       break;
+    case 'mediaInfo':
+      if (state.run && m.fps) state.run.fps = m.fps;
+      break;
     case 'speakersFound':
       stepVal('speakers', m.count === 1 ? '1 voz' : `${m.count} vozes`);
       break;
@@ -478,6 +483,7 @@ async function finish(m) {
     segments,
     wordMode: m.wordMode,
     elapsed: m.elapsed,
+    fps: run.fps || null,
   };
   state.doc = doc;
   state.run = null;
@@ -512,17 +518,25 @@ function saveSoon() {
 
 function renderResult() {
   const doc = state.doc;
+  state.perSeg.clear();
+  // se o arquivo era vídeo, já vem com a taxa dele; senão, a última escolhida
+  $('#optFps').value = doc.fps ? fpsMaisProximo(doc.fps) : lsGet('tv_fps', '30');
   $('#docTitle').value = doc.title;
-  const bits = [shortTc(doc.duration)];
-  if (doc.diarized) bits.push(doc.speakers.length === 1 ? '1 falante' : `${doc.speakers.length} falantes`);
-  bits.push(MODEL_UI[doc.model]?.name || doc.model);
-  bits.push(new Date(doc.createdAt).toLocaleDateString('pt-BR'));
-  $('#docMeta').textContent = bits.join(' · ');
+  renderMeta();
   renderSpeakers();
   renderTranscript();
   const hasMedia = !!state.mediaUrl;
   $('#player').hidden = !hasMedia;
   $('#noAudioHint').hidden = hasMedia;
+}
+
+function renderMeta() {
+  const doc = state.doc;
+  const bits = [shortTc(doc.duration)];
+  if (doc.diarized) bits.push(doc.speakers.length === 1 ? '1 falante' : `${doc.speakers.length} falantes`);
+  bits.push(MODEL_UI[doc.model]?.name || doc.model);
+  bits.push(new Date(doc.createdAt).toLocaleDateString('pt-BR'));
+  $('#docMeta').textContent = bits.join(' · ');
 }
 
 function renderSpeakers() {
@@ -531,7 +545,7 @@ function renderSpeakers() {
   if (!doc.diarized) { box.innerHTML = ''; return; }
   box.innerHTML = doc.speakers
     .map((s) => `<button class="spk-chip" data-spk="${s}" title="Clique para renomear"><i style="background:${colorOf(s)}"></i><span>${escapeHtml(speakerName(doc.names, s))}</span><span class="pen">✎</span></button>`)
-    .join('') + '<span class="hint">Clique num nome para renomear.</span>';
+    .join('') + '<span class="hint">Clique num nome para renomear. No texto, clique no falante do trecho para trocar.</span>';
 }
 
 function renderTranscript() {
@@ -540,20 +554,90 @@ function renderTranscript() {
   const idxOf = new Map(doc.segments.map((s, i) => [s, i]));
   $('#transcript').innerHTML = paras
     .map((p) => {
+      const idxs = p.segs.map((s) => idxOf.get(s));
       const side = [
-        doc.diarized ? `<span class="para-spk" data-spk="${p.spk}"><i style="background:${colorOf(p.spk)}"></i>${escapeHtml(speakerName(doc.names, p.spk))}</span>` : '',
+        doc.diarized ? `<button class="para-spk" data-segs="${idxs.join(',')}" data-spk="${p.spk}" title="Trocar o falante deste trecho"><i style="background:${colorOf(p.spk)}"></i>${escapeHtml(speakerName(doc.names, p.spk))}</button>` : '',
         `<button class="para-tc" data-t="${p.start}">${tc(p.start)}</button>`,
       ].join('');
       const text = p.segs
         .map((s) => {
           const i = idxOf.get(s);
-          return `<span class="seg${s.edited ? ' edited' : ''}" data-i="${i}">${escapeHtml(s.text)}</span>`;
+          // frase aberta para correção individual: ganha a etiqueta de falante
+          const chip = doc.diarized && state.perSeg.has(i)
+            ? `<button class="seg-spk" data-seg="${i}" title="Trocar o falante desta frase"><i style="background:${colorOf(s.spk)}"></i>${escapeHtml(speakerName(doc.names, s.spk))}</button>`
+            : '';
+          const cls = ['seg', s.edited ? 'edited' : '', s.spkFix ? 'spkfix' : ''].filter(Boolean).join(' ');
+          return `${chip}<span class="${cls}" data-i="${i}">${escapeHtml(s.text)}</span>`;
         })
         .join(' ');
       return `<div class="para"><div class="para-side">${side}</div><div class="para-text">${text}</div></div>`;
     })
     .join('');
   applyEditMode();
+}
+
+// ---------------------------------------------------------------------
+// trocar o falante de um trecho (a ferramenta às vezes confunde as vozes)
+// ---------------------------------------------------------------------
+function closeSpkMenu() { $$('.spk-menu').forEach((el) => el.remove()); }
+
+/** Reatribui as frases e redesenha. As exportações saem do doc, então acompanham. */
+function setSegSpeaker(idxs, spk) {
+  const doc = state.doc;
+  for (const i of idxs) {
+    doc.segments[i].spk = spk;
+    doc.segments[i].spkFix = true;
+    if (doc.segments[i].words) for (const w of doc.segments[i].words) w.spk = spk;
+  }
+  // mantém a lista de falantes igual ao que sobrou no texto
+  const usados = [...new Set(doc.segments.map((s) => s.spk))].sort((a, b) => a - b);
+  for (const s of Object.keys(doc.names)) if (!usados.includes(Number(s))) delete doc.names[s];
+  doc.speakers = usados;
+  track('trocar_falante', { frases: idxs.length });
+  saveSoon();
+  renderMeta();
+  renderSpeakers();
+  renderTranscript();
+}
+
+function openSpkMenu(anchor, idxs, { allowSplit = false } = {}) {
+  closeSpkMenu();
+  const doc = state.doc;
+  const atual = doc.segments[idxs[0]].spk;
+  const el = document.createElement('div');
+  el.className = 'menu spk-menu';
+  el.innerHTML = [
+    `<p class="menu-head">Quem fala ${idxs.length > 1 ? 'neste trecho' : 'nesta frase'}</p>`,
+    ...doc.speakers.map((s) => `<button data-set="${s}"${s === atual ? ' class="on"' : ''}><i style="background:${colorOf(s)}"></i>${escapeHtml(speakerName(doc.names, s))}</button>`),
+    '<button data-set="novo"><i class="plus">+</i>Novo locutor</button>',
+    '<hr>',
+    allowSplit ? '<button data-act="split">Corrigir frase por frase</button>' : '',
+    `<button data-act="rename">Renomear ${escapeHtml(speakerName(doc.names, atual))}</button>`,
+  ].filter(Boolean).join('');
+  document.body.appendChild(el);
+
+  const r = anchor.getBoundingClientRect();
+  el.style.top = Math.min(r.bottom + 6, window.innerHeight - el.offsetHeight - 12) + 'px';
+  el.style.left = Math.max(10, Math.min(r.left, window.innerWidth - el.offsetWidth - 10)) + 'px';
+
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    e.stopPropagation();
+    closeSpkMenu();
+    if (b.dataset.set === 'novo') {
+      setSegSpeaker(idxs, (doc.speakers.length ? Math.max(...doc.speakers) : -1) + 1);
+    } else if (b.dataset.set != null) {
+      setSegSpeaker(idxs, Number(b.dataset.set));
+    } else if (b.dataset.act === 'split') {
+      idxs.forEach((i) => state.perSeg.add(i));
+      renderTranscript();
+      toast('Clique na etiqueta de cada frase para trocar só ela.');
+    } else if (b.dataset.act === 'rename') {
+      const chip = $(`#speakers .spk-chip[data-spk="${atual}"]`);
+      if (chip) renameSpeaker(atual, chip);
+    }
+  });
 }
 
 function applyEditMode() {
@@ -643,13 +727,30 @@ function download(name, data, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+/** Encaixa a taxa medida no arquivo na opção mais próxima do seletor. */
+function fpsMaisProximo(medido) {
+  const opcoes = [...document.querySelectorAll('#optFps option')].map((o) => Number(o.value));
+  let melhor = opcoes[0];
+  for (const o of opcoes) if (Math.abs(o - medido) < Math.abs(melhor - medido)) melhor = o;
+  return String(melhor);
+}
+
+// A taxa de frames muda a cada projeto da ilha, então fica na mão do usuário.
+// O timecode conta em frames inteiros: 23,976 conta como 24 e 29,97 como 30,
+// que é o jeito não drop-frame, o mesmo que o Premiere e o DaVinci escrevem.
+function fpsEscolhido() {
+  const v = Number($('#optFps')?.value) || 30;
+  lsSet('tv_fps', String(v));
+  return Math.round(v);
+}
+
 async function exportAs(kind) {
   const doc = state.doc;
   track('exportar', { formato: kind, duracao_s: Math.round(doc.duration || 0) });
   const base = safeFileName(doc.title);
   if (kind === 'txt') download(`${base}.txt`, toPlainText(doc), 'text/plain;charset=utf-8');
   if (kind === 'tc') download(`${base}_timecode.txt`, toTimecodeText(doc), 'text/plain;charset=utf-8');
-  if (kind === 'edicao') download(`${base}_edicao.txt`, toEditText(doc), 'text/plain;charset=utf-8');
+  if (kind === 'edicao') download(`${base}_edicao.txt`, toEditText(doc, { fps: fpsEscolhido() }), 'text/plain;charset=utf-8');
   if (kind === 'srt') download(`${base}.srt`, toSRT(doc), 'application/x-subrip;charset=utf-8');
   if (kind === 'vtt') download(`${base}.vtt`, toVTT(doc), 'text/vtt;charset=utf-8');
   if (kind === 'json') download(`${base}.json`, toJSON(doc), 'application/json;charset=utf-8');
@@ -722,14 +823,15 @@ function bind() {
   });
   $('#btnCopyEdit').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(toEditText(state.doc));
-      track('copiar', { formato: 'edicao' });
+      await navigator.clipboard.writeText(toEditText(state.doc, { fps: fpsEscolhido() }));
+      track('copiar', { formato: 'edicao', fps: fpsEscolhido() });
       toast('Copiado no formato de edição.');
     } catch { toast('Não consegui copiar.', { error: true }); }
   });
   const menu = $('#menuExport');
   $('#btnExport').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $('#btnExport').setAttribute('aria-expanded', !menu.hidden); });
-  document.addEventListener('click', () => { menu.hidden = true; });
+  document.addEventListener('click', () => { menu.hidden = true; closeSpkMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSpkMenu(); });
   menu.addEventListener('click', (e) => { const b = e.target.closest('button[data-exp]'); if (b) exportAs(b.dataset.exp); });
   $('#btnInstallExt').addEventListener('click', () => track('abriu_guia_baixaai'));
 
@@ -739,10 +841,13 @@ function bind() {
     if (tcb) { seek(Number(tcb.dataset.t)); return; }
     const sp = e.target.closest('.para-spk');
     if (sp && state.doc.diarized) {
-      const chip = $(`#speakers .spk-chip[data-spk="${sp.dataset.spk}"]`);
-      if (chip) renameSpeaker(Number(sp.dataset.spk), chip);
+      e.stopPropagation();
+      const idxs = sp.dataset.segs.split(',').map(Number);
+      openSpkMenu(sp, idxs, { allowSplit: idxs.length > 1 });
       return;
     }
+    const ss = e.target.closest('.seg-spk');
+    if (ss) { e.stopPropagation(); openSpkMenu(ss, [Number(ss.dataset.seg)]); return; }
     if (document.body.classList.contains('editing')) return;
     const seg = e.target.closest('.seg');
     if (seg) seek(state.doc.segments[Number(seg.dataset.i)].start);

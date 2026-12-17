@@ -8,7 +8,9 @@ Site de transcrição de vídeos, áudios e links que roda **100% no navegador**
 (sem API, sem custo por minuto, o arquivo não sai do computador). Feito para
 o Marcus e depois para a equipe da SECOM/TCE-MT.
 
-- Pasta versionada (fonte de verdade): `/Volumes/SSD_NVME/AgentesIA/TranscrevAI`
+- Pasta versionada (fonte de verdade), no Google Drive compartilhado:
+  `~/Library/CloudStorage/GoogleDrive-contato@poraiconteudo.com.br/Drives compartilhados/AGENTES_IA/TranscrevAI`
+  (antes ficava em `/Volumes/SSD_NVME/AgentesIA/TranscrevAI`; essa cópia não vale mais)
 - Publicação prevista: `https://eusoumarcus.com.br/transcrevai/` (Hostinger,
   hospedagem compartilhada, só arquivos estáticos)
 - Criado em 11/09/2026 (Claude Cowork)
@@ -231,16 +233,51 @@ falante enquanto o bloco couber em 15 segundos (`maxDur`), para o timecode cair
 de pouco em pouco. Sem separação de falantes, a linha do meio sai como
 "Desconhecido", que é o que esses editores escrevem.
 
-O timecode com frames depende de uma taxa. Está fixo em 30 (`FPS` no
-`format.js`). Se o projeto na ilha for 25 ou 24, é só trocar essa constante.
+O timecode com frames depende de uma taxa, e ela muda a cada projeto da ilha.
+Quando o arquivo é vídeo, o `worker.js` lê a taxa real da trilha de imagem com
+o `computePacketStats(150)` do mediabunny (só metadados dos primeiros pacotes,
+é rápido), manda para a página no evento `mediaInfo`, guarda em `doc.fps` e
+deixa o seletor já na opção mais próxima. Áudio puro e link pelo BaixaAI não
+têm trilha de vídeo: nesses casos vale a última escolha do usuário.
+
+O seletor continua existindo e mandando: um seletor "Frames" na barra do resultado,
+com 23,976 / 24 / 25 / 29,97 / 30 / 50 / 60, lembrado no localStorage
+(`tv_fps`). A contagem é em frames inteiros e não drop-frame: 23,976 conta como
+24 e 29,97 como 30, que é o que o Premiere e o DaVinci escrevem. O `FPS` do
+`format.js` continua existindo, só como valor padrão.
 
 Na interface: botão "Copiar para edição" ao lado de "Copiar texto", e
 "Para edição de vídeo (.txt)" no menu Exportar. Assets em `?v=12`.
 
+## Trocar o falante na mão (15/12/2026)
+
+A separação de falantes erra em voz parecida, corte seco e fala sobreposta.
+Agora dá para corrigir sem editar o texto fora da ferramenta.
+
+Na tela de resultado o nome do falante de cada parágrafo virou botão. Clicando
+nele abre um menu com os falantes existentes, "Novo locutor", "Corrigir frase
+por frase" e "Renomear". Escolher um falante reatribui o parágrafo inteiro;
+"Corrigir frase por frase" põe uma etiqueta antes de cada frase daquele
+parágrafo, e cada etiqueta abre o mesmo menu para uma frase só.
+
+Como funciona por dentro: a troca grava `spk` nas frases escolhidas (e marca
+`spkFix` só para sublinhar na tela). Como `buildParagraphs` agrupa frases
+seguidas do mesmo falante, o texto se reorganiza sozinho: trocar uma frase do
+meio parte o parágrafo em três, e trocar um parágrafo inteiro pode juntá-lo com
+o vizinho. Toda exportação lê `doc.segments`, então o texto copiado, o TXT, o
+DOCX, o formato de edição, o SRT/VTT e o JSON já saem corrigidos. A lista
+`doc.speakers` é recalculada a cada troca pelo que sobrou no texto, e o nome de
+um falante que sumiu é apagado de `doc.names`. O documento é salvo no histórico
+logo depois (debounce de 600 ms).
+
+A troca gera o evento `trocar_falante` no GA (só o número de frases).
+Assets em `?v=13`, incluindo o `worker.js` (a URL dele no `app.js`), que
+mudou por causa da leitura da taxa de frames. Publicado no Hostinger.
+
 ## Pendências
 
-Nenhuma aberta no código. Falta publicar a correção acima no Hostinger (ver
-seção logo acima). As três pendências antigas foram fechadas em 13 e
+Nenhuma aberta no código. Tudo até a troca de falante (15/12/2026) está
+publicado no Hostinger. As três pendências antigas foram fechadas em 13 e
 14/09/2026: o q8 no processador (feito), o espelho dos modelos (feito) e a
 VPS com yt-dlp (descartada, ver abaixo).
 
@@ -342,8 +379,8 @@ A pasta `modelos/` está no .gitignore: existe só no servidor.
 ## Repositório
 
 O código está versionado em https://github.com/eusoumarcusbr/transcrevai
-(branch `main`). A pasta `/Volumes/SSD_NVME/AgentesIA/TranscrevAI` é a mesma
-coisa: é de lá que o repositório foi criado e é ela que sobe para o Hostinger.
+(branch `main`). A pasta do projeto no Google Drive (ver "O que é") é a mesma
+coisa: é ela que tem o `.git` e é ela que sobe para o Hostinger.
 O `vendor/` (36 MB de ONNX Runtime) está no repositório de propósito, para que
 um clone rode sem precisar baixar nada.
 
@@ -352,7 +389,7 @@ um clone rode sem precisar baixar nada.
 Local, na pasta do projeto:
 
 ```
-cd /Volumes/SSD_NVME/AgentesIA/TranscrevAI && python3 -m http.server 8080
+cd "$HOME/Library/CloudStorage/GoogleDrive-contato@poraiconteudo.com.br/Drives compartilhados/AGENTES_IA/TranscrevAI" && python3 -m http.server 8080
 ```
 
 Abrir `http://localhost:8080` (o `localhost` já está liberado no

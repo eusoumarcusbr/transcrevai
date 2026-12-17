@@ -202,6 +202,9 @@ a.btn { text-decoration: none; }
 .spk-chip .pen { opacity: 0.5; font-size: 11px; }
 .speakers .hint { margin: 0; }
 
+.tb-dir { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mini { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.mini select { background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: 600; color: var(--text); }
 .switch { display: inline-flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; user-select: none; }
 .switch input { display: none; }
 .switch span { width: 34px; height: 20px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; }
@@ -213,8 +216,35 @@ a.btn { text-decoration: none; }
 .para { display: grid; grid-template-columns: 150px 1fr; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .para:last-child { border-bottom: 0; }
 .para-side { display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
-.para-spk { font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.para-spk {
+  font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  background: none; border: 0; padding: 0; color: var(--text); font-family: inherit; text-align: left; width: fit-content;
+}
+.para-spk::after { content: "▾"; font-size: 10px; opacity: 0.45; }
+.para-spk:hover { color: var(--accent); }
 .para-spk i { width: 9px; height: 9px; border-radius: 50%; display: block; flex: none; }
+
+/* troca de falante: menu do trecho e etiqueta por frase */
+.spk-menu { position: fixed; min-width: 215px; max-width: 270px; }
+.spk-menu .menu-head {
+  margin: 2px 4px 6px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--faint); font-weight: 700;
+}
+.spk-menu button { display: flex; align-items: center; gap: 9px; font-size: 13.5px; }
+.spk-menu button.on { color: var(--accent); }
+.spk-menu button i { width: 10px; height: 10px; border-radius: 50%; display: block; flex: none; }
+.spk-menu button i.plus {
+  border: 1px dashed var(--faint); border-radius: 3px; font-style: normal; font-size: 9px;
+  line-height: 8px; text-align: center; color: var(--faint);
+}
+.spk-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.seg-spk {
+  display: inline-flex; align-items: center; gap: 5px; margin-right: 5px; border: 1px solid var(--line);
+  background: var(--card2); border-radius: 999px; padding: 1px 8px 1px 6px; font-size: 11.5px;
+  font-weight: 700; color: var(--muted); cursor: pointer; font-family: inherit;
+}
+.seg-spk:hover { border-color: var(--faint); color: var(--text); }
+.seg-spk i { width: 7px; height: 7px; border-radius: 50%; display: block; flex: none; }
 .para-tc { font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; cursor: pointer; background: none; border: 0; padding: 0; text-align: left; width: fit-content; }
 .para-tc:hover { color: var(--accent); }
 .para-text { font-size: 16px; line-height: 1.7; }
@@ -225,6 +255,7 @@ body:not(.editing) .seg:hover { background: var(--card2); }
 body.editing .seg { outline: none; }
 body.editing .seg:focus { background: var(--card2); box-shadow: 0 0 0 2px var(--accent); }
 .seg.edited { text-decoration: underline dotted var(--faint); text-underline-offset: 4px; }
+.seg.spkfix { box-shadow: inset 0 -2px 0 var(--accent-soft); }
 @media (max-width: 640px) {
   .para { grid-template-columns: 1fr; gap: 6px; }
   .para-side { flex-direction: row; align-items: center; gap: 10px; }

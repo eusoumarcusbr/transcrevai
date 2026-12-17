@@ -151,6 +151,17 @@ async function decodeFile(file) {
     err.code = 'no_audio';
     throw err;
   }
+  // Taxa de frames do vídeo, quando o arquivo tem imagem: serve para o
+  // timecode da saída de edição. Só olha os primeiros pacotes, e só os
+  // metadados, então é rápido. Áudio puro e link do BaixaAI não têm isso.
+  try {
+    const vt = await input.getPrimaryVideoTrack();
+    if (vt) {
+      const st = await vt.computePacketStats(150);
+      if (st && st.averagePacketRate > 0) post('mediaInfo', { fps: st.averagePacketRate });
+    }
+  } catch { /* sem vídeo ou formato sem essa informação: segue sem */ }
+
   const output = new Output({ format: new WavOutputFormat(), target: new BufferTarget() });
   const conv = await Conversion.init({
     input,
